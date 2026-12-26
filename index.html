@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interval Coach for Hevy</title>
+<style>body{margin:0;display:flex;justify-content:center;background:#0f1115;color:#f2f2f2;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}p{color:#b7bcc6;line-height:1.5}a{color:#6aa9ff}.btn{display:inline-block;background:#1d83ea;color:#fff;border:0;border-radius:10px;padding:14px 22px;font-size:1rem;text-decoration:none;cursor:pointer}small{display:block;margin-top:32px;color:#7d838f}main{width:100%;max-width:24rem}label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;text-align:left}input,select{box-sizing:border-box;width:10rem;padding:10px;border-radius:8px;border:1px solid #333a46;background:#1a1e26;color:#fff;font-size:1rem}.btn:disabled{opacity:.6}input[type=checkbox]{width:1.5rem;height:1.5rem}#clock{font-size:5rem;font-variant-numeric:tabular-nums;margin:8px 0}.wide{width:100%;margin:6px 0;padding:18px}.alt{background:#2b313c}[hidden]{display:none!important}</style></head>
+<body><main>
+<h1>Interval Coach for Hevy</h1>
+<p>Custom run intervals and spoken countdowns.</p>
+<form id="setup">
+<label>Type <select id="mode"><option value="run">Run intervals</option><option value="hold">Plank / hold</option></select></label>
+<label>Sets <input id="sets" type="number" min="1" max="30" value="4" required></label>
+<label class="run">Distance (m) <input id="distance" type="number" min="50" max="10000" value="800" required></label>
+<label class="run">Target time (s) <input id="target" type="number" min="10" max="3600" value="240" required></label>
+<label class="hold" hidden>Hold (s) <input id="hold" type="number" min="5" max="600" value="30" required></label>
+<label>Rest / jog (s) <input id="rest" type="number" min="0" max="600" value="90" required></label>
+<button class="btn wide">Start</button>
+</form>
+<section id="live" hidden>
+<p id="phase"></p><div id="clock"></div>
+<button class="btn wide" id="lap">Finished run</button>
+<button class="btn wide alt" id="pause">Pause</button>
+<button class="btn wide alt" id="stop">Stop</button>
+<p id="results"></p>
+</section>
+<section id="save" hidden>
+<h2>Save your session</h2>
+<label id="privateRow">Keep private in Hevy <input id="private" type="checkbox" checked></label>
+<div id="unsaved"></div>
+<p id="saveMessage" role="status"></p>
+</section>
+<p id="status">Checking your connection...</p>
+<a class="btn" id="connect" href="/api/oauth/login" hidden>Connect Hevy</a>
+<form id="disconnect" method="post" action="/api/logout" hidden><button class="btn">Disconnect</button></form>
+<small>An independent companion app. Not made, sponsored or endorsed by Hevy. <a href="/privacy.html">Privacy</a></small>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const errors = { declined: 'You declined the connection.', state: 'The login expired. Please try again.', token: 'Hevy did not accept the login. Please try again.' };
+// app.js waits for this, so a save never refreshes the login at the same time.
+window.connection = fetch('/api/me').then((r) => r.json()).then((me) => {
+  if (me.connected) {
+    $('status').textContent = 'Connected as ' + me.username + (me.apiOk ? '' : ' (Hevy data is not reachable right now)');
+    $('disconnect').hidden = false;
+  } else {
+    $('status').textContent = errors[new URLSearchParams(location.search).get('error')] || 'Not connected yet.';
+    $('connect').hidden = false;
+  }
+  return me;
+}).catch(() => { $('status').textContent = 'Could not check the connection. Reload to try again.'; });
+</script>
+<script type="module" src="/app.js"></script>
+</body></html>

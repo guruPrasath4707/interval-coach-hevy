@@ -1,0 +1,94 @@
+import { createWorkout, finishRun, summary, togglePause, tick } from './engine.js';
+
+const $ = (id) => document.getElementById(id);
+let workout = null, timer = null, lock = null, saving = false;
+const speak = (text) => { if ('speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } };
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const keepAwake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch {} };
+
+$('mode').addEventListener('change', () => {
+  const hold = $('mode').value === 'hold';
+  document.querySelectorAll('.run').forEach((e) => (e.hidden = hold));
+  document.querySelectorAll('.hold').forEach((e) => (e.hidden = !hold));
+});
+
+// Finished sessions stay on this device until they are saved or discarded.
+let unsaved = [];
+try { unsaved = JSON.parse(localStorage.getItem('unsaved')) || []; } catch {}
+function store() { try { localStorage.setItem('unsaved', JSON.stringify(unsaved)); } catch {} }
+function keepSession() {
+  const s = summary(workout);
+  if (!s) return;
+  const i = unsaved.findIndex((x) => x.session.start === s.start);
+  if (i < 0) unsaved.push({ session: s }); else unsaved[i].session = s;
+  store();
+}
+
+async function showUnsaved(message = '') {
+  const me = await window.connection;
+  const busy = !$('live').hidden && workout.phase !== 'done';
+  $('save').hidden = busy || (!unsaved.length && !message);
+  $('saveMessage').textContent = message || (me?.connected ? '' : 'Connect Hevy below to save. Your session is kept on this device.');
+  $('privateRow').hidden = !unsaved.length || !me?.connected;
+  $('unsaved').replaceChildren(...unsaved.map((item) => {
+    const { session: s } = item, row = document.createElement('div'), text = document.createElement('p');
+    text.textContent = `${s.mode === 'run' ? `Run: ${s.sets.length} x ${s.distance} m` : `Plank: ${s.sets.length} x ${s.hold} s`}, ${new Date(s.start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
+    const button = (label, style, action) => {
+      const b = document.createElement('button');
+      b.className = 'btn wide' + style; b.textContent = label; b.disabled = saving; b.addEventListener('click', action);
+      return b;
+    };
+    row.append(text);
+    if (me?.connected) row.append(button(saving ? 'Saving...' : 'Save to Hevy', '', () => save(item)));
+    row.append(button('Discard', ' alt', () => { if (confirm('Discard this session? It cannot be recovered.')) { remove(item); showUnsaved(); } }));
+    return row;
+  }));
+}
+function remove(item) { unsaved = unsaved.filter((x) => x !== item); store(); }
+
+async function save(item) {
+  if (saving) return;
+  saving = true; showUnsaved('Saving...');
+  const retry = !!item.tried;
+  item.tried = true; store(); // If the answer never arrives, the next try checks Hevy for a copy first.
+  let message;
+  try {
+    const r = await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session: item.session, isPrivate: $('private').checked, retry }) });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok) { remove(item); message = 'Saved to Hevy. Find it in your workout history.'; }
+    else message = data.error || 'Could not save. Please try again.';
+    if (r.status === 401) { window.connection = Promise.resolve({ connected: false }); $('connect').hidden = false; $('disconnect').hidden = true; $('status').textContent = 'Not connected.'; }
+  } catch { message = 'No connection. Your session is kept on this device, so you can try again later.'; }
+  saving = false; showUnsaved(message);
+}
+
+function render() {
+  const before = workout.results.length;
+  const v = tick(workout, Date.now());
+  if (workout.results.length !== before) keepSession();
+  if (v.speech.length) speak(v.speech.join('. '));
+  const names = { ready: 'Get ready', work: workout.cfg.mode === 'run' ? 'Run' : 'Hold', rest: workout.cfg.mode === 'run' ? 'Jog' : 'Rest', done: 'Done' };
+  $('phase').textContent = `${names[v.phase]}${v.set ? ` - set ${v.set} of ${v.sets}` : ''}${v.paused ? ' (paused)' : ''}`;
+  $('clock').textContent = clock(v.seconds);
+  $('lap').hidden = !(v.phase === 'work' && workout.cfg.mode === 'run');
+  $('pause').hidden = v.phase === 'done';
+  $('pause').textContent = v.paused ? 'Resume' : 'Pause';
+  $('stop').textContent = v.phase === 'done' ? 'New workout' : 'Stop';
+  $('results').textContent = workout.results.map((r) => `Set ${r.set}: ${clock(r.seconds)}`).join('  |  ');
+  if (v.phase === 'done') { clearInterval(timer); lock?.release(); showUnsaved(); }
+}
+
+$('setup').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const n = (id) => Number($(id).value);
+  workout = createWorkout({ mode: $('mode').value, sets: n('sets'), distance: n('distance'), target: n('target'), hold: n('hold'), rest: n('rest') }, Date.now());
+  $('setup').hidden = true; $('live').hidden = false; $('save').hidden = true;
+  keepAwake(); render();
+  timer = setInterval(render, 200);
+});
+$('lap').addEventListener('click', () => { finishRun(workout, Date.now()); keepSession(); render(); });
+$('pause').addEventListener('click', () => { togglePause(workout, Date.now()); render(); });
+$('stop').addEventListener('click', () => { clearInterval(timer); lock?.release(); window.speechSynthesis?.cancel(); $('live').hidden = true; $('setup').hidden = false; showUnsaved(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('live').hidden) keepAwake(); });
+showUnsaved();

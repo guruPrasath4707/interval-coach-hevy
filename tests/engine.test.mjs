@@ -1,0 +1,25 @@
+import assert from 'node:assert';
+const E = await import('../engine.js');
+let w = E.createWorkout({mode:'run',sets:2,distance:800,target:20,hold:30,rest:12}, 0), t=0, said=[];
+const run = (s) => { for (let i=0;i<s*5;i++){ t+=200; said.push(...E.tick(w,t).speech); } };
+run(5); assert.equal(w.phase,'work'); assert.equal(w.set,1);
+run(25); assert.equal(w.phase,'work'); assert.ok(said.some(x=>x.startsWith('Halfway'))); assert.ok(said.includes('Target time passed. Keep going'));
+E.finishRun(w,t); assert.equal(w.phase,'rest'); assert.equal(w.results[0].seconds,25);
+run(5); E.togglePause(w,t); run(60); E.togglePause(w,t); assert.equal(w.phase,'rest');
+run(7); assert.equal(w.phase,'work'); assert.equal(w.set,2);
+run(2); E.finishRun(w,t); assert.equal(w.phase,'done');
+w = E.createWorkout({mode:'hold',sets:1,distance:0,target:0,hold:30,rest:0}, t); said=[]; run(36);
+assert.equal(w.phase,'done'); assert.ok(said.includes('10') && said.includes('1') && said.includes('20'));
+console.log('all passed');
+
+
+// Session summary used for saving
+t = 1_000_000; w = E.createWorkout({mode:'run',sets:3,distance:400,target:60,hold:30,rest:10}, t);
+assert.equal(E.summary(w), null);
+run(5); E.finishRun(w,t); assert.equal(w.phase,'work'); // a double tap must not log an empty run
+run(70); E.finishRun(w,t); const firstEnd = t; run(3);
+assert.deepEqual(E.summary(w), {mode:'run',sets:[70],distance:400,target:60,rest:10,start:1_000_000,end:firstEnd});
+// A phone that sleeps through a hold must not log extra time
+w = E.createWorkout({mode:'hold',sets:1,distance:800,target:240,hold:30,rest:0}, 0); E.tick(w,5000); E.tick(w,95000);
+assert.deepEqual(E.summary(w), {mode:'hold',sets:[30],hold:30,rest:0,start:0,end:35000});
+console.log('summary passed');
