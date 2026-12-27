@@ -28,3 +28,8 @@ assert.equal(E.describe({mode:'run',sets:4,distance:800,target:240,hold:30,rest:
 assert.equal(E.describe({mode:'hold',sets:2,distance:800,target:240,hold:30,rest:20}), 'About 80 s in all.');
 assert.equal(E.describe({mode:'run',sets:4,distance:0,target:240,hold:30,rest:90}), '');
 console.log('plan passed');
+// Skipping rest starts the next set, and does nothing during a set or a pause
+w = E.createWorkout({mode:'hold',sets:2,hold:10,rest:60}, 0); E.tick(w,5000); E.skipRest(w,6000); assert.equal(w.set,1);
+E.tick(w,15000); assert.equal(w.phase,'rest'); E.togglePause(w,16000); E.skipRest(w,16000); assert.equal(w.phase,'rest');
+E.togglePause(w,17000); E.skipRest(w,18000); assert.equal(w.phase,'work'); assert.equal(w.set,2);
+console.log('skip passed');

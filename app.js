@@ -1,4 +1,4 @@
-import { clock, createWorkout, describe, finishRun, summary, togglePause, tick } from './engine.js';
+import { clock, createWorkout, describe, finishRun, skipRest, summary, togglePause, tick } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 let workout = null, timer = null, lock = null, saving = false;
@@ -98,6 +98,7 @@ function render() {
   $('phase').textContent = `${names[v.phase]}${v.set ? ` - set ${v.set} of ${v.sets}` : ''}${v.paused ? ' (paused)' : ''}`;
   $('clock').textContent = clock(v.seconds);
   $('lap').hidden = !(v.phase === 'work' && workout.cfg.mode === 'run');
+  $('skip').hidden = v.phase !== 'rest' || v.paused;
   $('pause').hidden = v.phase === 'done';
   $('pause').textContent = v.paused ? 'Resume' : 'Pause';
   $('stop').textContent = v.phase === 'done' ? 'New workout' : 'Stop';
@@ -114,6 +115,7 @@ $('setup').addEventListener('submit', (e) => {
   timer = setInterval(render, 200);
 });
 $('lap').addEventListener('click', () => { finishRun(workout, Date.now()); keepSession(); render(); });
+$('skip').addEventListener('click', () => { skipRest(workout, Date.now()); render(); });
 $('pause').addEventListener('click', () => { togglePause(workout, Date.now()); render(); });
 $('stop').addEventListener('click', () => { clearInterval(timer); lock?.release(); window.speechSynthesis?.cancel(); $('live').hidden = true; $('setup').hidden = false; showUnsaved(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('live').hidden) keepAwake(); });

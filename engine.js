@@ -44,6 +44,10 @@ export function finishRun(w, now) {
   if (w.phase === 'work' && w.cfg.mode === 'run' && w.pausedAt === null && now - w.start >= 1000) finishWork(w, now);
 }
 
+export function skipRest(w, now) {
+  if ((w.phase === 'rest' || w.phase === 'ready') && w.pausedAt === null) start(w, 'work', now);
+}
+
 // The completed sets in the form api/save.js expects, or null if there are none yet.
 export function summary(w) {
   if (!w.results.length) return null;
