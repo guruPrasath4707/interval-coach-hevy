@@ -23,3 +23,9 @@ t = G.createTrack(); G.addFix(t, at(0, 0)); G.addFix(t, at(200, 60_000)); assert
 t = G.createTrack(); G.addFix(t, at(0, 40_000)); G.addFix(t, at(20, 45_000)); assert.equal(G.reliable(t, 0, 45_000), false);
 assert.equal(G.reliable(G.createTrack(), 0, 1000), false);
 console.log('gps passed');
+
+// Moving during a pause is not counted
+t = G.createTrack(); G.addFix(t, at(0, 0)); G.addFix(t, at(20, 5000)); G.breakTrack(t);
+G.addFix(t, at(120, 60_000)); G.addFix(t, at(140, 65_000));
+assert.ok(Math.abs(t.total - 40) < 0.1); assert.ok(G.reliable(t, 0, 65_000));
+console.log('gps pause passed');

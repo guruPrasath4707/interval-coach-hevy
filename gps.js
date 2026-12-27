@@ -15,7 +15,7 @@ export const createTrack = () => ({ anchor: null, first: null, last: null, gap: 
 // away from the last banked one, so the wander does not add up.
 export function addFix(track, fix) {
   if (!(fix.accuracy <= MAX_ERROR)) return track.total;
-  if (!track.anchor) { track.anchor = track.last = fix; track.first = fix.time; return track.total; }
+  if (!track.anchor) { track.anchor = track.last = fix; track.first ??= fix.time; return track.total; }
   const step = metres(track.anchor, fix), seconds = (fix.time - track.anchor.time) / 1000;
   if (seconds <= 0 || step / seconds > MAX_SPEED) return track.total;
   track.gap = Math.max(track.gap, fix.time - track.last.time);
@@ -25,6 +25,9 @@ export function addFix(track, fix) {
   }
   return track.total;
 }
+
+// After a pause, count from the next fix, so walking around during the pause is not included.
+export function breakTrack(track) { track.anchor = null; }
 
 // Usable only if fixes kept arriving. A long gap means part of the run was not seen.
 export function reliable(track, start, now, limit = 15_000) {

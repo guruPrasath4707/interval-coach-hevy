@@ -39,3 +39,8 @@ assert.equal(E.describeSet({set:2,seconds:305},cfg), 'Set 2: 5:05, 1:05 slower')
 assert.equal(E.describeSet({set:3,seconds:240},cfg), 'Set 3: 4:00, on target');
 assert.equal(E.describeSet({set:1,seconds:30},{mode:'hold'}), 'Set 1: 0:30');
 console.log('set list passed');
+// A measured distance is kept with its set
+w = E.createWorkout({mode:'run',sets:2,distance:400,target:60,rest:0}, 0); E.tick(w,5000);
+E.finishRun(w,95_000,403.6); E.finishRun(w,195_000,0);
+assert.deepEqual(w.results, [{set:1,seconds:90,distance:404},{set:2,seconds:100}]);
+console.log('measured set passed');

@@ -1,4 +1,5 @@
 import { clock, createWorkout, describe, describeSet, finishRun, skipRest, summary, togglePause, tick } from './engine.js';
+import { addFix, breakTrack, createTrack, reliable } from './gps.js';
 
 const $ = (id) => document.getElementById(id);
 let workout = null, phase = null, timer = null, lock = null, saving = false;
@@ -27,7 +28,7 @@ function fill(values) {
   }
   $('mode').dispatchEvent(new Event('change'));
 }
-try { fill(JSON.parse(localStorage.getItem('setup'))); } catch {}
+try { fill(JSON.parse(localStorage.getItem('setup'))); $('gps').checked = !!localStorage.getItem('gps'); } catch {}
 showPlan();
 
 // A run preset keeps the pace already in the form, because the right target depends on the runner.
@@ -89,6 +90,32 @@ async function save(item) {
   saving = false; showUnsaved(message);
 }
 
+// GPS is a help, never a requirement: without a good signal the runner taps, as before.
+let watch = null, track = null, trackedSet = 0, gpsProblem = '';
+function startGps() {
+  track = null; trackedSet = 0; gpsProblem = '';
+  if (workout.cfg.mode !== 'run' || !$('gps').checked) return;
+  if (!navigator.geolocation) { gpsProblem = 'This browser has no GPS.'; return; }
+  watch = navigator.geolocation.watchPosition(({ coords, timestamp }) => {
+    gpsProblem = '';
+    if (workout.phase !== 'work' || workout.pausedAt !== null || trackedSet !== workout.set) return;
+    addFix(track, { lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy, time: timestamp });
+    if (track.total >= workout.cfg.distance && measured()) endRun();
+  }, (e) => { gpsProblem = e.code === 1 ? 'Location is not allowed.' : 'No GPS signal.'; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 });
+}
+function stopGps() { if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; }
+const measured = () => (track && trackedSet === workout.set && reliable(track, workout.start, Date.now()) ? track.total : 0);
+function endRun() { finishRun(workout, Date.now(), measured()); keepSession(); render(); }
+function showGps(v) {
+  const on = watch !== null || !!gpsProblem;
+  $('gpsText').hidden = !on || v.phase !== 'work';
+  if (!on) return;
+  if (v.phase === 'work' && trackedSet !== v.set) { track = createTrack(); trackedSet = v.set; }
+  const m = Math.round(track?.total || 0);
+  $('gpsText').textContent = gpsProblem ? `${gpsProblem} Tap Finished run at the end.`
+    : m < 20 ? 'Waiting for GPS...' : `${m} of ${workout.cfg.distance} m, ${clock(Math.round((v.seconds / m) * 1000))} per km`;
+}
+
 function render() {
   const before = workout.results.length;
   const v = tick(workout, Date.now());
@@ -100,6 +127,7 @@ function render() {
   $('phase').textContent = `${names[v.phase]}${v.set ? ` - set ${v.set} of ${v.sets}` : ''}${v.paused ? ' (paused)' : ''}`;
   $('clock').textContent = clock(v.seconds);
   $('lap').hidden = !(v.phase === 'work' && workout.cfg.mode === 'run');
+  showGps(v);
   $('skip').hidden = v.phase !== 'rest' || v.paused;
   $('pause').hidden = v.phase === 'done';
   $('pause').textContent = v.paused ? 'Resume' : 'Pause';
@@ -107,21 +135,21 @@ function render() {
   if ($('results').childElementCount !== workout.results.length) {
     $('results').replaceChildren(...workout.results.map((r) => Object.assign(document.createElement('li'), { textContent: describeSet(r, workout.cfg) })));
   }
-  if (v.phase === 'done') { clearInterval(timer); lock?.release(); showUnsaved(); }
+  if (v.phase === 'done') { clearInterval(timer); stopGps(); lock?.release(); showUnsaved(); }
 }
 
 $('setup').addEventListener('submit', (e) => {
   e.preventDefault();
-  try { localStorage.setItem('setup', JSON.stringify(Object.fromEntries(fields.map((id) => [id, $(id).value])))); } catch {}
+  try { localStorage.setItem('gps', $('gps').checked ? '1' : ''); localStorage.setItem('setup', JSON.stringify(Object.fromEntries(fields.map((id) => [id, $(id).value])))); } catch {}
   workout = createWorkout(read(), Date.now());
   phase = null;
   $('setup').hidden = true; $('live').hidden = false; $('save').hidden = true;
-  keepAwake(); render();
+  startGps(); keepAwake(); render();
   timer = setInterval(render, 200);
 });
-$('lap').addEventListener('click', () => { finishRun(workout, Date.now()); keepSession(); render(); });
+$('lap').addEventListener('click', endRun);
 $('skip').addEventListener('click', () => { skipRest(workout, Date.now()); render(); });
-$('pause').addEventListener('click', () => { togglePause(workout, Date.now()); render(); });
+$('pause').addEventListener('click', () => { togglePause(workout, Date.now()); if (track) breakTrack(track); render(); });
 $('stop').addEventListener('click', () => {
   if (workout.phase !== 'done') {
     // Pause first, so the clock is right if the answer is no.
@@ -129,7 +157,7 @@ $('stop').addEventListener('click', () => {
     if (running) togglePause(workout, Date.now());
     if (!confirm('Stop this workout? Completed sets are kept.')) { if (running) togglePause(workout, Date.now()); return render(); }
   }
-  clearInterval(timer); lock?.release(); window.speechSynthesis?.cancel();
+  clearInterval(timer); stopGps(); lock?.release(); window.speechSynthesis?.cancel();
   $('live').hidden = true; $('setup').hidden = false; showUnsaved();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('live').hidden) keepAwake(); });

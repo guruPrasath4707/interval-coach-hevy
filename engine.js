@@ -38,17 +38,17 @@ function start(w, phase, now) {
   if (phase === 'done') { w.length = 0; w.out.push('Workout complete. Well done'); }
 }
 
-function finishWork(w, now) {
+function finishWork(w, now, distance) {
   // A hold ends itself, so time beyond its length only means the phone was asleep.
   const ms = w.cfg.mode === 'hold' ? Math.min(now - w.start, w.length * 1000) : now - w.start;
-  w.results.push({ set: w.set, seconds: Math.round(ms / 1000) });
+  w.results.push({ set: w.set, seconds: Math.round(ms / 1000), ...(distance > 0 && { distance: Math.round(distance) }) });
   w.endedAt = w.start + ms;
   start(w, w.set >= w.cfg.sets ? 'done' : w.cfg.rest > 0 ? 'rest' : 'work', now);
 }
 
-// The runner taps this at the end of a run. The first second is ignored, so a double tap logs nothing.
-export function finishRun(w, now) {
-  if (w.phase === 'work' && w.cfg.mode === 'run' && w.pausedAt === null && now - w.start >= 1000) finishWork(w, now);
+// Called when the runner taps, or when GPS sees the distance is done (with the measured metres). The first second is ignored, so a double tap logs nothing.
+export function finishRun(w, now, distance) {
+  if (w.phase === 'work' && w.cfg.mode === 'run' && w.pausedAt === null && now - w.start >= 1000) finishWork(w, now, distance);
 }
 
 export function skipRest(w, now) {
