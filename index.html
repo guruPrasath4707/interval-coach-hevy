@@ -58,7 +58,7 @@ window.connection = fetch('/api/me').then((r) => r.json()).then((me) => {
     $('connect').hidden = false;
   }
   return me;
-}).catch(() => { $('status').textContent = 'Could not check the connection. Reload to try again.'; });
+}).catch(() => { $('status').textContent = navigator.onLine ? 'Could not check the connection. Reload to try again.' : 'You are offline. Workouts still run and are kept on this device.'; });
 </script>
 <script type="module" src="/app.js"></script>
 </body></html>

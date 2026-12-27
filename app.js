@@ -55,7 +55,7 @@ async function showUnsaved(message = '') {
   const me = await window.connection;
   const busy = !$('live').hidden && workout?.phase !== 'done';
   $('save').hidden = busy || (!unsaved.length && !message);
-  $('saveMessage').textContent = message || (me?.connected ? '' : 'Connect Hevy below to save. Your session is kept on this device.');
+  $('saveMessage').textContent = message || (me?.connected ? '' : me ? 'Connect Hevy below to save. Your session is kept on this device.' : 'Your session is kept on this device. Reload when you are online to save it.');
   $('privateRow').hidden = !unsaved.length || !me?.connected;
   $('unsaved').replaceChildren(...unsaved.map((item) => {
     const { session: s } = item, row = document.createElement('div'), text = document.createElement('p');
@@ -162,3 +162,4 @@ $('stop').addEventListener('click', () => {
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('live').hidden) keepAwake(); });
 showUnsaved();
+navigator.serviceWorker?.register('/sw.js').catch(() => {});
