@@ -13,8 +13,11 @@ Guided run intervals and spoken countdowns for planks, saved to your [Hevy](http
 ## What it does
 
 - **Run intervals:** set the distance, target time and jog. The app calls out each set, halfway, the last 10 seconds and when the target has passed.
+- **GPS (beta, off by default):** shows distance and pace, and ends each run by itself when the distance is done. With a weak signal you tap **Finished run** instead.
+- **Quick to start:** one-tap presets that keep your pace, and your last setup is remembered.
 - **Holds:** a spoken countdown, so you don't have to look at your phone during a plank.
-- **Save to Hevy:** each set is logged with its time, and its distance for runs. Workouts are private unless you choose otherwise.
+- **Save to Hevy:** each set is logged with its time, and its distance for runs. The workout note says whether the distance was measured or planned. Workouts are private unless you choose otherwise.
+- **Works offline:** add it to your home screen and it opens without a signal. Save when you are back online.
 - **Nothing gets lost:** completed sets stay on your device through a reload, lost signal or an expired login until you save or discard them. Retrying a save checks Hevy first, so it doesn't log the workout twice.
 
 ## Test it in two minutes
@@ -28,7 +31,9 @@ You need a Hevy account and a phone with the volume up.
 
 ## Limits
 
-- Runs save the distance you planned. There is no GPS, so you tap **Finished run** at the end of each one.
+- Phone GPS is only accurate to a few metres, so short repeats are better timed by tapping. Without GPS, runs save the distance you planned.
+- GPS has been tested with simulated movement, not yet on a real run.
+- Vibration cues work on Android only.
 - Keep the page open during a workout. The app asks the phone to keep the screen on.
 - Reloading keeps your completed sets but ends the live workout.
 
@@ -39,11 +44,13 @@ Plain HTML, CSS and JavaScript with a few [Vercel](https://vercel.com) functions
 | File | Purpose |
 | --- | --- |
 | `engine.js` | Timer logic, with no page code so it can be tested |
+| `gps.js` | Distance from phone locations, ignoring poor fixes and standing still |
+| `sw.js`, `manifest.webmanifest` | Home screen install and offline use |
 | `app.js`, `index.html` | Screens, speech, screen lock and unsaved sessions |
 | `api/save.js` | Checks a session and posts it to Hevy |
 | `api/oauth/`, `lib/session.js` | Hevy login. Tokens are kept in an encrypted, HTTP-only cookie |
 
-Hevy permissions: `modify-workout` to save sessions, `read-exercise` to find the Running and Plank exercises. See the [privacy page](https://interval-coach-hevy.vercel.app/privacy.html).
+Your location never leaves the phone. Hevy permissions: `modify-workout` to save sessions, `read-exercise` to find the Running and Plank exercises. See the [privacy page](https://interval-coach-hevy.vercel.app/privacy.html).
 
 ## Run your own copy
 
@@ -54,7 +61,7 @@ Hevy permissions: `modify-workout` to save sessions, `read-exercise` to find the
 Run the tests (Node 20 or later):
 
 ```sh
-node tests/engine.test.mjs && node tests/auth.test.mjs && node tests/save.test.mjs
+npm test
 ```
 
 ---
