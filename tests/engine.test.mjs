@@ -33,3 +33,9 @@ w = E.createWorkout({mode:'hold',sets:2,hold:10,rest:60}, 0); E.tick(w,5000); E.
 E.tick(w,15000); assert.equal(w.phase,'rest'); E.togglePause(w,16000); E.skipRest(w,16000); assert.equal(w.phase,'rest');
 E.togglePause(w,17000); E.skipRest(w,18000); assert.equal(w.phase,'work'); assert.equal(w.set,2);
 console.log('skip passed');
+const cfg = {mode:'run',target:240};
+assert.equal(E.describeSet({set:1,seconds:238},cfg), 'Set 1: 3:58, 0:02 faster');
+assert.equal(E.describeSet({set:2,seconds:305},cfg), 'Set 2: 5:05, 1:05 slower');
+assert.equal(E.describeSet({set:3,seconds:240},cfg), 'Set 3: 4:00, on target');
+assert.equal(E.describeSet({set:1,seconds:30},{mode:'hold'}), 'Set 1: 0:30');
+console.log('set list passed');

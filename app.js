@@ -1,4 +1,4 @@
-import { clock, createWorkout, describe, finishRun, skipRest, summary, togglePause, tick } from './engine.js';
+import { clock, createWorkout, describe, describeSet, finishRun, skipRest, summary, togglePause, tick } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 let workout = null, phase = null, timer = null, lock = null, saving = false;
@@ -104,7 +104,9 @@ function render() {
   $('pause').hidden = v.phase === 'done';
   $('pause').textContent = v.paused ? 'Resume' : 'Pause';
   $('stop').textContent = v.phase === 'done' ? 'New workout' : 'Stop';
-  $('results').textContent = workout.results.map((r) => `Set ${r.set}: ${clock(r.seconds)}`).join('  |  ');
+  if ($('results').childElementCount !== workout.results.length) {
+    $('results').replaceChildren(...workout.results.map((r) => Object.assign(document.createElement('li'), { textContent: describeSet(r, workout.cfg) })));
+  }
   if (v.phase === 'done') { clearInterval(timer); lock?.release(); showUnsaved(); }
 }
 

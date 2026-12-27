@@ -11,6 +11,13 @@ export function describe({ mode, sets, distance, target, hold, rest }) {
   return mode === 'run' ? `${clock(Math.round((target / distance) * 1000))} per km. About ${length} in all.` : `About ${length} in all.`;
 }
 
+// A set as shown in the list, with runs compared to the target.
+export function describeSet({ set, seconds }, { mode, target }) {
+  const off = seconds - target;
+  const note = mode !== 'run' ? '' : off === 0 ? ', on target' : `, ${clock(Math.abs(off))} ${off < 0 ? 'faster' : 'slower'}`;
+  return `Set ${set}: ${clock(seconds)}${note}`;
+}
+
 export function createWorkout(cfg, now) {
   const w = { cfg, set: 0, results: [], pausedAt: null, out: [], startedAt: now, endedAt: null };
   start(w, 'ready', now);
