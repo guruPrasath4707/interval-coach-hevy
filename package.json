@@ -4,6 +4,6 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "node tests/engine.test.mjs && node tests/auth.test.mjs && node tests/save.test.mjs"
+    "test": "node tests/engine.test.mjs && node tests/gps.test.mjs && node tests/auth.test.mjs && node tests/save.test.mjs"
   }
 }
