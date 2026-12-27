@@ -1,15 +1,19 @@
-import { createWorkout, finishRun, summary, togglePause, tick } from './engine.js';
+import { clock, createWorkout, describe, finishRun, summary, togglePause, tick } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 let workout = null, timer = null, lock = null, saving = false;
 const speak = (text) => { if ('speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } };
-const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const keepAwake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch {} };
+
+const read = () => ({ mode: $('mode').value, ...Object.fromEntries(['sets', 'distance', 'target', 'hold', 'rest'].map((id) => [id, Number($(id).value)])) });
+const showPlan = () => { $('plan').textContent = describe(read()); };
+$('setup').addEventListener('input', showPlan);
 
 $('mode').addEventListener('change', () => {
   const hold = $('mode').value === 'hold';
   document.querySelectorAll('.run').forEach((e) => (e.hidden = hold));
   document.querySelectorAll('.hold').forEach((e) => (e.hidden = !hold));
+  showPlan();
 });
 
 // The last setup is filled in next time, so a regular session is one tap.
@@ -24,6 +28,7 @@ function fill(values) {
   $('mode').dispatchEvent(new Event('change'));
 }
 try { fill(JSON.parse(localStorage.getItem('setup'))); } catch {}
+showPlan();
 
 // Finished sessions stay on this device until they are saved or discarded.
 let unsaved = [];
@@ -94,9 +99,8 @@ function render() {
 
 $('setup').addEventListener('submit', (e) => {
   e.preventDefault();
-  const n = (id) => Number($(id).value);
   try { localStorage.setItem('setup', JSON.stringify(Object.fromEntries(fields.map((id) => [id, $(id).value])))); } catch {}
-  workout = createWorkout({ mode: $('mode').value, sets: n('sets'), distance: n('distance'), target: n('target'), hold: n('hold'), rest: n('rest') }, Date.now());
+  workout = createWorkout(read(), Date.now());
   $('setup').hidden = true; $('live').hidden = false; $('save').hidden = true;
   keepAwake(); render();
   timer = setInterval(render, 200);

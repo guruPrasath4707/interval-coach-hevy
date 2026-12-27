@@ -23,3 +23,8 @@ assert.deepEqual(E.summary(w), {mode:'run',sets:[70],distance:400,target:60,rest
 w = E.createWorkout({mode:'hold',sets:1,distance:800,target:240,hold:30,rest:0}, 0); E.tick(w,5000); E.tick(w,95000);
 assert.deepEqual(E.summary(w), {mode:'hold',sets:[30],hold:30,rest:0,start:0,end:35000});
 console.log('summary passed');
+// Plan line
+assert.equal(E.describe({mode:'run',sets:4,distance:800,target:240,hold:30,rest:90}), '5:00 per km. About 21 min in all.');
+assert.equal(E.describe({mode:'hold',sets:2,distance:800,target:240,hold:30,rest:20}), 'About 80 s in all.');
+assert.equal(E.describe({mode:'run',sets:4,distance:0,target:240,hold:30,rest:90}), '');
+console.log('plan passed');

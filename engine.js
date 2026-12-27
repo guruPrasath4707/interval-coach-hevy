@@ -1,6 +1,16 @@
 // Timer logic only: no DOM, so it can be tested. All times are in milliseconds.
 const say = (s) => (s >= 60 ? `${Math.floor(s / 60)} minutes ${s % 60 ? (s % 60) + ' seconds' : ''}` : `${s} seconds`).trim();
 
+export const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+// One line under the form: the pace a run target means, and how long the session takes.
+export function describe({ mode, sets, distance, target, hold, rest }) {
+  const total = sets * (mode === 'run' ? target : hold) + (sets - 1) * rest;
+  if (!(total > 0) || (mode === 'run' && !(distance > 0))) return '';
+  const length = total < 90 ? `${total} s` : `${Math.round(total / 60)} min`;
+  return mode === 'run' ? `${clock(Math.round((target / distance) * 1000))} per km. About ${length} in all.` : `About ${length} in all.`;
+}
+
 export function createWorkout(cfg, now) {
   const w = { cfg, set: 0, results: [], pausedAt: null, out: [], startedAt: now, endedAt: null };
   start(w, 'ready', now);
