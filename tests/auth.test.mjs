@@ -15,3 +15,11 @@ const c = r.h['Set-Cookie'][1].split(';')[0].slice(8); assert.equal(s.open(c).us
 r = mk(); const exp = s.seal({refresh:'old',expires:0,username:'u'});
 const got = await s.getSession({cookies:{session:exp}}, r); assert.equal(got.refresh,'R'); assert.ok(r.h['Set-Cookie']);
 console.log('all passed');
+
+// Hevy being down must not hide that the user is connected
+const me = (await import(base + '/api/me.js')).default;
+globalThis.fetch = async () => { throw new Error('network down'); };
+r = { h: {}, setHeader(k, v) { r.h[k] = v; }, status(c) { r.code = c; return r; }, json(d) { r.body = d; } };
+await me({ cookies: { session: s.seal({ access: 'A', refresh: 'R', expires: Date.now() + 3600_000, username: 'u' }) } }, r);
+assert.equal(r.code, 200); assert.deepEqual(r.body, { connected: true, username: 'u', apiOk: false });
+console.log('connection check passed');
