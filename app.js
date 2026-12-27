@@ -1,7 +1,7 @@
 import { clock, createWorkout, describe, finishRun, skipRest, summary, togglePause, tick } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
-let workout = null, timer = null, lock = null, saving = false;
+let workout = null, phase = null, timer = null, lock = null, saving = false;
 const speak = (text) => { if ('speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } };
 const keepAwake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch {} };
 
@@ -93,6 +93,8 @@ function render() {
   const before = workout.results.length;
   const v = tick(workout, Date.now());
   if (workout.results.length !== before) keepSession();
+  // A buzz marks each change for anyone with the sound off. iPhones do not support it.
+  if (v.phase !== phase) { if (phase) navigator.vibrate?.(v.phase === 'work' ? [200, 100, 200] : 400); phase = v.phase; }
   if (v.speech.length) speak(v.speech.join('. '));
   const names = { ready: 'Get ready', work: workout.cfg.mode === 'run' ? 'Run' : 'Hold', rest: workout.cfg.mode === 'run' ? 'Jog' : 'Rest', done: 'Done' };
   $('phase').textContent = `${names[v.phase]}${v.set ? ` - set ${v.set} of ${v.sets}` : ''}${v.paused ? ' (paused)' : ''}`;
@@ -110,6 +112,7 @@ $('setup').addEventListener('submit', (e) => {
   e.preventDefault();
   try { localStorage.setItem('setup', JSON.stringify(Object.fromEntries(fields.map((id) => [id, $(id).value])))); } catch {}
   workout = createWorkout(read(), Date.now());
+  phase = null;
   $('setup').hidden = true; $('live').hidden = false; $('save').hidden = true;
   keepAwake(); render();
   timer = setInterval(render, 200);
