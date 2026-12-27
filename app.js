@@ -52,7 +52,7 @@ function keepSession() {
 
 async function showUnsaved(message = '') {
   const me = await window.connection;
-  const busy = !$('live').hidden && workout.phase !== 'done';
+  const busy = !$('live').hidden && workout?.phase !== 'done';
   $('save').hidden = busy || (!unsaved.length && !message);
   $('saveMessage').textContent = message || (me?.connected ? '' : 'Connect Hevy below to save. Your session is kept on this device.');
   $('privateRow').hidden = !unsaved.length || !me?.connected;
@@ -120,6 +120,15 @@ $('setup').addEventListener('submit', (e) => {
 $('lap').addEventListener('click', () => { finishRun(workout, Date.now()); keepSession(); render(); });
 $('skip').addEventListener('click', () => { skipRest(workout, Date.now()); render(); });
 $('pause').addEventListener('click', () => { togglePause(workout, Date.now()); render(); });
-$('stop').addEventListener('click', () => { clearInterval(timer); lock?.release(); window.speechSynthesis?.cancel(); $('live').hidden = true; $('setup').hidden = false; showUnsaved(); });
+$('stop').addEventListener('click', () => {
+  if (workout.phase !== 'done') {
+    // Pause first, so the clock is right if the answer is no.
+    const running = workout.pausedAt === null;
+    if (running) togglePause(workout, Date.now());
+    if (!confirm('Stop this workout? Completed sets are kept.')) { if (running) togglePause(workout, Date.now()); return render(); }
+  }
+  clearInterval(timer); lock?.release(); window.speechSynthesis?.cancel();
+  $('live').hidden = true; $('setup').hidden = false; showUnsaved();
+});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('live').hidden) keepAwake(); });
 showUnsaved();
