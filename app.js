@@ -12,6 +12,19 @@ $('mode').addEventListener('change', () => {
   document.querySelectorAll('.hold').forEach((e) => (e.hidden = !hold));
 });
 
+// The last setup is filled in next time, so a regular session is one tap.
+const fields = ['mode', 'sets', 'distance', 'target', 'hold', 'rest'];
+function fill(values) {
+  for (const id of fields) {
+    if (values?.[id] === undefined) continue;
+    const before = $(id).value;
+    $(id).value = values[id];
+    if (!$(id).checkValidity() || $(id).value === '') $(id).value = before;
+  }
+  $('mode').dispatchEvent(new Event('change'));
+}
+try { fill(JSON.parse(localStorage.getItem('setup'))); } catch {}
+
 // Finished sessions stay on this device until they are saved or discarded.
 let unsaved = [];
 try { unsaved = JSON.parse(localStorage.getItem('unsaved')) || []; } catch {}
@@ -82,6 +95,7 @@ function render() {
 $('setup').addEventListener('submit', (e) => {
   e.preventDefault();
   const n = (id) => Number($(id).value);
+  try { localStorage.setItem('setup', JSON.stringify(Object.fromEntries(fields.map((id) => [id, $(id).value])))); } catch {}
   workout = createWorkout({ mode: $('mode').value, sets: n('sets'), distance: n('distance'), target: n('target'), hold: n('hold'), rest: n('rest') }, Date.now());
   $('setup').hidden = true; $('live').hidden = false; $('save').hidden = true;
   keepAwake(); render();
