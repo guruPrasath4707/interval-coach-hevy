@@ -119,6 +119,8 @@ function showGps(v) {
 function render() {
   const before = workout.results.length;
   const v = tick(workout, Date.now());
+  // Connecting or disconnecting reloads the page, which would end a live workout.
+  $('account').hidden = v.phase !== 'done';
   if (workout.results.length !== before) keepSession();
   // A buzz marks each change for anyone with the sound off. iPhones do not support it.
   if (v.phase !== phase) { if (phase) navigator.vibrate?.(v.phase === 'work' ? [200, 100, 200] : 400); phase = v.phase; }
@@ -158,7 +160,7 @@ $('stop').addEventListener('click', () => {
     if (!confirm('Stop this workout? Completed sets are kept.')) { if (running) togglePause(workout, Date.now()); return render(); }
   }
   clearInterval(timer); stopGps(); lock?.release(); window.speechSynthesis?.cancel();
-  $('live').hidden = true; $('setup').hidden = false; showUnsaved();
+  $('live').hidden = true; $('setup').hidden = $('account').hidden = false; showUnsaved();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('live').hidden) keepAwake(); });
 showUnsaved();
