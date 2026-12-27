@@ -1,11 +1,17 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Interval Coach for Hevy</title>
-<style>body{margin:0;display:flex;justify-content:center;background:#0f1115;color:#f2f2f2;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}p{color:#b7bcc6;line-height:1.5}a{color:#6aa9ff}.btn{display:inline-block;background:#1d83ea;color:#fff;border:0;border-radius:10px;padding:14px 22px;font-size:1rem;text-decoration:none;cursor:pointer}small{display:block;margin-top:32px;color:#7d838f}main{width:100%;max-width:24rem}label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;text-align:left}input,select{box-sizing:border-box;width:10rem;padding:10px;border-radius:8px;border:1px solid #333a46;background:#1a1e26;color:#fff;font-size:1rem}.btn:disabled{opacity:.6}input[type=checkbox]{width:1.5rem;height:1.5rem}#clock{font-size:5rem;font-variant-numeric:tabular-nums;margin:8px 0}.wide{width:100%;margin:6px 0;padding:18px}.alt{background:#2b313c}[hidden]{display:none!important}</style></head>
+<style>body{margin:0;display:flex;justify-content:center;background:#0f1115;color:#f2f2f2;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}p{color:#b7bcc6;line-height:1.5}a{color:#6aa9ff}.btn{display:inline-block;background:#1d83ea;color:#fff;border:0;border-radius:10px;padding:14px 22px;font-size:1rem;text-decoration:none;cursor:pointer}small{display:block;margin-top:32px;color:#7d838f}main{width:100%;max-width:24rem}label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;text-align:left}input,select{box-sizing:border-box;width:10rem;padding:10px;border-radius:8px;border:1px solid #333a46;background:#1a1e26;color:#fff;font-size:1rem}.btn:disabled{opacity:.6}input[type=checkbox]{width:1.5rem;height:1.5rem}#clock{font-size:5rem;font-variant-numeric:tabular-nums;margin:8px 0}.wide{width:100%;margin:6px 0;padding:18px}.alt{background:#2b313c}#presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}#presets button{min-height:44px;background:none;color:#cfe3ff;border:1px solid #3b5578;border-radius:8px;font:inherit;cursor:pointer}:focus-visible{outline:3px solid #6aa9ff;outline-offset:2px}[hidden]{display:none!important}</style></head>
 <body><main>
 <h1>Interval Coach for Hevy</h1>
 <p>Custom run intervals and spoken countdowns.</p>
 <form id="setup">
+<div id="presets" role="group" aria-label="Quick setups">
+<button type="button" data-preset='{"mode":"run","sets":8,"distance":400,"rest":90}'>8 x 400 m</button>
+<button type="button" data-preset='{"mode":"run","sets":6,"distance":800,"rest":120}'>6 x 800 m</button>
+<button type="button" data-preset='{"mode":"run","sets":5,"distance":1000,"rest":120}'>5 x 1 km</button>
+<button type="button" data-preset='{"mode":"hold","sets":3,"hold":45,"rest":30}'>Plank 3 x 45 s</button>
+</div>
 <label>Type <select id="mode"><option value="run">Run intervals</option><option value="hold">Plank / hold</option></select></label>
 <label>Sets <input id="sets" type="number" min="1" max="30" value="4" required></label>
 <label class="run">Distance (m) <input id="distance" type="number" min="50" max="10000" value="800" required></label>

@@ -30,6 +30,14 @@ function fill(values) {
 try { fill(JSON.parse(localStorage.getItem('setup'))); } catch {}
 showPlan();
 
+// A run preset keeps the pace already in the form, because the right target depends on the runner.
+$('presets').addEventListener('click', (e) => {
+  if (!e.target.dataset.preset) return;
+  const preset = JSON.parse(e.target.dataset.preset), { distance, target } = read();
+  if (preset.mode === 'run' && distance > 0) preset.target = Math.round((target / distance) * preset.distance);
+  fill(preset);
+});
+
 // Finished sessions stay on this device until they are saved or discarded.
 let unsaved = [];
 try { unsaved = JSON.parse(localStorage.getItem('unsaved')) || []; } catch {}
