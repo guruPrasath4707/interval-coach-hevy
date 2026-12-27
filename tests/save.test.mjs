@@ -64,3 +64,15 @@ for (const [hevy, ours] of [[401, 401], [429, 429], [400, 502], [500, 502]]) {
   reset(); postStatus = hevy; r = await call({ session: runS }); assert.equal(r.code, ours); assert.ok(r.body.error);
 }
 console.log('all passed');
+
+// Measured distances replace the plan only where they exist, and the note says so
+b = toWorkout({ ...runS, distances: [806, null] }, 'RUN', true).workout;
+assert.deepEqual(b.exercises[0].sets.map((x) => x.distance_meters), [806, 800]);
+assert.ok(b.description.includes('GPS for 1 of 2 sets'));
+assert.ok(toWorkout({ ...runS, distances: [806, 799] }, 'RUN', true).workout.description.includes('Distance measured by phone GPS.'));
+assert.ok(toWorkout(runS, 'RUN', true).workout.description.includes('not measured by GPS'));
+for (const distances of [[806], [806, 0], [806, 1.5], [806, '9'], 'x', null]) {
+  reset(); r = await call({ session: { ...runS, distances } }); assert.equal(r.code, 400, JSON.stringify(distances)); assert.equal(calls.length, 0);
+}
+reset(); r = await call({ session: { ...holdS, distances: [1, 1] } }); assert.equal(r.code, 400);
+console.log('measured save passed');

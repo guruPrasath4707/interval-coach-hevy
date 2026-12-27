@@ -11,18 +11,27 @@ function valid(s) {
   return !!s && (s.mode === 'run' ? int(s.distance, 50, 10000) && int(s.target, 10, 3600) : s.mode === 'hold' && int(s.hold, 5, 600))
     && int(s.rest, 0, 600)
     && Array.isArray(s.sets) && int(s.sets.length, 1, 30) && s.sets.every((n) => int(n, 1, 86400))
+    && (s.distances === undefined || (s.mode === 'run' && Array.isArray(s.distances) && s.distances.length === s.sets.length
+      && s.distances.every((m) => m === null || int(m, 1, 20000))))
     && int(s.start, 1, 1e13) && int(s.end, s.start + 1000, s.start + 86400_000);
+}
+
+// Say how each distance is known, so an estimate is never passed off as a measurement.
+function source(s) {
+  const n = s.distances?.filter((m) => m !== null).length ?? 0;
+  if (!n) return 'Planned distance, not measured by GPS.';
+  return n === s.sets.length ? 'Distance measured by phone GPS.' : `Distance measured by phone GPS for ${n} of ${s.sets.length} sets, planned for the rest.`;
 }
 
 export function toWorkout(s, templateId, isPrivate) {
   const run = s.mode === 'run';
   return { workout: {
     title: run ? `Run intervals: ${s.sets.length} x ${s.distance} m` : `Plank: ${s.sets.length} x ${s.hold} s`,
-    description: (run ? `Target ${s.target} s per run, ${s.rest} s jog between. Planned distance, not measured by GPS.` : `${s.rest} s rest between holds.`)
+    description: (run ? `Target ${s.target} s per run, ${s.rest} s jog between. ${source(s)}` : `${s.rest} s rest between holds.`)
       + ' Logged with Interval Coach.',
     start_time: iso(s.start), end_time: iso(s.end), is_private: isPrivate,
     exercises: [{ exercise_template_id: templateId,
-      sets: s.sets.map((seconds) => ({ type: 'normal', ...(run && { distance_meters: s.distance }), duration_seconds: seconds })) }],
+      sets: s.sets.map((seconds, i) => ({ type: 'normal', ...(run && { distance_meters: s.distances?.[i] ?? s.distance }), duration_seconds: seconds })) }],
   } };
 }
 

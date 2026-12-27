@@ -59,7 +59,8 @@ export function skipRest(w, now) {
 export function summary(w) {
   if (!w.results.length) return null;
   const { mode, distance, target, hold, rest } = w.cfg;
-  return { mode, sets: w.results.map((r) => r.seconds), ...(mode === 'run' ? { distance, target } : { hold }), rest, start: w.startedAt, end: w.endedAt };
+  const distances = w.results.some((r) => r.distance) && { distances: w.results.map((r) => r.distance ?? null) };
+  return { mode, sets: w.results.map((r) => r.seconds), ...(mode === 'run' ? { distance, target, ...distances } : { hold }), rest, start: w.startedAt, end: w.endedAt };
 }
 
 export function togglePause(w, now) {

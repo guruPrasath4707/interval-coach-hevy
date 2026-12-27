@@ -44,3 +44,5 @@ w = E.createWorkout({mode:'run',sets:2,distance:400,target:60,rest:0}, 0); E.tic
 E.finishRun(w,95_000,403.6); E.finishRun(w,195_000,0);
 assert.deepEqual(w.results, [{set:1,seconds:90,distance:404},{set:2,seconds:100}]);
 console.log('measured set passed');
+assert.deepEqual(E.summary(w).distances, [404, null]);
+console.log('measured summary passed');
